@@ -14,26 +14,22 @@ public class NBTParser {
     private static volatile Class<?> NBT_CLASS;
 
     public static @Nullable String parsePlayerNBT(Player player) {
-        try {
-            // CraftPlayer -> NMS player
-            Method getHandle = player.getClass().getMethod("getHandle");
-            Object nmsPlayer = getHandle.invoke(player);
+    try {
+        // Use Paper API for modern Minecraft versions
+        Method getAsString = player.getClass().getMethod("getAsString");
+        Object result = getAsString.invoke(player);
 
-            // Resolve & cache NBT class
-            Class<?> nbtClass = getNbtClass();
-            Object nbtTag = nbtClass.getConstructor().newInstance();
-
-            // Resolve & cache save method
-            Method saveMethod = getSaveMethod(nmsPlayer.getClass(), nbtClass);
-            saveMethod.invoke(nmsPlayer, nbtTag);
-
-            return nbtTag.toString();
+        if (result instanceof String) {
+            return (String) result;
         }
-        catch (Throwable t) {
-            getLogger().debug("Failed to parse player NBT data: " + t.getMessage());
-            return null;
-        }
+
+        throw new IllegalStateException("Could not retrieve player NBT data");
     }
+    catch (Throwable t) {
+        getLogger().debug("Failed to parse player NBT data: " + t.getMessage());
+        return null;
+    }
+}
 
     private static Method getSaveMethod(Class<?> entityClass, Class<?> nbtClass) throws NoSuchMethodException {
         if (SAVE_METHOD != null) return SAVE_METHOD;
